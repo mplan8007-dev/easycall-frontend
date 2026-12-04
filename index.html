@@ -57,7 +57,27 @@
   <link rel="stylesheet" href="./responsive.css">
 </head>
 <body class="auth-restoring w-screen overflow-hidden flex flex-col text-slate-800">
-  <div id="auth-startup" role="status" aria-live="polite">로그인 상태를 확인하고 있습니다…</div>
+  <div id="auth-startup" role="status" aria-live="polite">
+    <div style="max-width:420px;padding:24px;text-align:center">
+      <p id="auth-startup-message">로그인 상태를 확인하고 있습니다…</p>
+      <div id="auth-startup-recovery" hidden>
+        <p style="font-size:14px;color:#94a3b8;margin:12px 0">연결 상태를 확인한 뒤 다시 접속해 주세요. 계속되면 관리자에게 서버 상태 확인을 요청하세요.</p>
+        <button id="auth-startup-retry" type="button" style="padding:12px 24px;border:0;border-radius:12px;background:#2563eb;color:white;font:inherit;cursor:pointer">다시 접속</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    // Independent of app modules and CDN libraries; keep protected views hidden while pending.
+    (() => {
+      const timer = setTimeout(() => {
+        if (!document.body.classList.contains('auth-restoring')) return;
+        document.getElementById('auth-startup-message').textContent = '로그인 확인이 지연되고 있습니다.';
+        document.getElementById('auth-startup-recovery').hidden = false;
+      }, 15000);
+      document.getElementById('auth-startup-retry').addEventListener('click', () => window.location.reload());
+      window.addEventListener('easycall:auth-startup-finished', () => clearTimeout(timer), { once: true });
+    })();
+  </script>
 
   <!-- ==================== A. 통합 로그인 화면 ==================== -->
   <div id="login-view" class="fixed inset-0 bg-slate-950 flex items-center justify-center z-50">
@@ -2107,7 +2127,7 @@
 
     async function resetAllSystemData() { alert('운영 데이터의 일괄 초기화는 서버 백업 후 관리자 절차로 진행하세요.'); }
 
-    window.onload = async function() {
+    async function restoreLoginSession() {
       try {
         localStorage.removeItem('easycall_role');
         localStorage.removeItem('easycall_id');
@@ -2128,8 +2148,11 @@
         console.error('Session restoration failed', e);
       } finally {
         document.body.classList.remove('auth-restoring');
+        window.dispatchEvent(new Event('easycall:auth-startup-finished'));
       }
-    };
+    }
+    // Module scripts finish before DOMContentLoaded; unrelated images need not delay login.
+    document.addEventListener('DOMContentLoaded', restoreLoginSession, { once: true });
 
     function fillDemoLogin(id, pw) {
       document.getElementById('login-id').value = id;
