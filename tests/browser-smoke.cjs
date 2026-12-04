@@ -19,7 +19,7 @@ catch { ({ chromium } = require(path.resolve(process.execPath,'../../node_module
     return route.fulfill({contentType:route.request().resourceType()==='stylesheet'?'text/css':'application/javascript',body:''});
   });
   await page.goto(require('node:url').pathToFileURL(path.resolve(__dirname,'../index.html')).href);
-  await page.waitForFunction(()=>typeof window.onload==='function');
+  await page.waitForFunction(()=>typeof window.restoreLoginSession==='function');
   assert.equal(await page.locator('#login-pw').inputValue(),'');
   for (const role of ['super','admin','agent']) {
     await page.evaluate(async role => {
